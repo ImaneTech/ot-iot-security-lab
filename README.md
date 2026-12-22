@@ -1,6 +1,6 @@
 # Projet OT/IoT Cybersecurity Lab — Cuve Industrielle Simulée
 
-> **Auteur :** `[FIRSTNAME LASTNAME]`  
+> **Auteur :** `[PRÉNOM] ZOUINE`  
 > **Établissement :** ENSA El Jadida  
 > **Année / Date :** `[DATE / ANNÉE ACADÉMIQUE]`  
 > **Type de projet :** Projet académique individuel  
@@ -28,7 +28,7 @@ Ce projet met en place un **environnement industriel simulé (OT/IoT)** dans un 
 
 ### Scénario étudié
 
-- **Accès Modbus TCP non autorisé** depuis la VM de test `[LASTNAME]-TEST` vers la VM cible `[LASTNAME]-OT`, dans le réseau isolé du laboratoire.
+- **Accès Modbus TCP non autorisé** depuis la VM de test `ZOUINE-TEST` vers la VM cible `ZOUINE-OT`, dans le réseau isolé du laboratoire.
 
 ---
 
@@ -39,7 +39,7 @@ flowchart LR
     subgraph ISO["Réseau Virtuel Isolé (Host-Only / Internal)"]
         direction LR
 
-        subgraph OT["VM [LASTNAME]-OT (Ubuntu) — [IP_VM_OT]"]
+        subgraph OT["VM ZOUINE-OT (Ubuntu) — 192.168.56.10/24"]
             direction TB
             TANK["Cuve simulée (Niveau, Température, Pompe, Vanne)"]
             PLC["OpenPLC (Logique de contrôle)"]
@@ -53,7 +53,7 @@ flowchart LR
             IDS -.->|"Écoute passive"| PLC
         end
 
-        subgraph TEST["VM [LASTNAME]-TEST (Ubuntu) — [IP_VM_TEST]"]
+        subgraph TEST["VM ZOUINE-TEST (Ubuntu) — 192.168.56.20/24"]
             direction TB
             WS["Wireshark (Capture & Analyse)"]
             CLIENT["Client de test Modbus (Scénario isolé)"]
@@ -78,8 +78,8 @@ flowchart LR
 ### Machines virtuelles (Ubuntu)
 | VM | Rôle | Système | Adresse IP (réseau isolé) |
 | :--- | :--- | :--- | :--- |
-| `[LASTNAME]-OT` | Cible OT/IoT (OpenPLC, Node-RED, Mosquitto, Snort optionnel) | Ubuntu `[VERSION]` | `[IP_VM_OT]` |
-| `[LASTNAME]-TEST` | Machine de test et d'analyse (Wireshark, client Modbus) | Ubuntu `[VERSION]` | `[IP_VM_TEST]` |
+| `ZOUINE-OT` | Cible OT/IoT (OpenPLC, Node-RED, Mosquitto, Snort optionnel) | Ubuntu `[VERSION]` | `192.168.56.10/24` (`ens34`) |
+| `ZOUINE-TEST` | Machine de test et d'analyse (Wireshark, client Modbus) | Ubuntu `[VERSION]` | `192.168.56.20/24` (`ens34`) |
 
 ### Logiciels et outils
 - **OpenPLC** `[VERSION]`
