@@ -1,0 +1,67 @@
+# ==============================================================================
+# Secrets, identifiants et clés privées
+# ==============================================================================
+.env
+.env.*
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+*.jks
+passwd
+passwd.txt
+*password*
+*secret*
+*credentials*
+flows_cred.json
+
+# ==============================================================================
+# Images de machines virtuelles et disques virtuels
+# ==============================================================================
+*.ova
+*.ovf
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.hdd
+*.qcow2
+*.img
+*.iso
+*.vbox
+*.vbox-prev
+*.vmx
+*.vmsd
+*.vmsn
+*.nvram
+
+# ==============================================================================
+# Logs volumineux et fichiers temporaires
+# ==============================================================================
+*.log
+*.tmp
+*.temp
+*.swp
+*.swo
+*.bak
+*~
+snort/logs/*
+!snort/logs/.gitkeep
+
+# ==============================================================================
+# Fichiers système et éditeurs
+# ==============================================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# ==============================================================================
+# Captures réseau : décommentez si vos fichiers dépassent la limite GitHub
+# ==============================================================================
+# captures/baseline/*.pcap
+# captures/baseline/*.pcapng
+# captures/attack-scenario/*.pcap
+# captures/attack-scenario/*.pcapng
