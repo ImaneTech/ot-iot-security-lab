@@ -55,7 +55,7 @@ flowchart LR
 - Flux légitimes confinés sur `127.0.0.1` (Modbus `:502` et MQTT `:1883`)
 
 ### Scénario B — Accès Modbus TCP non autorisé
-- Exécution de `scenario_b_modbus.py` depuis `ZOUINE-TEST` (`192.168.56.20`) vers `ZOUINE-OT` (`192.168.56.10:502`)
+- Exécution de [`vm-test/scenario_b_modbus.py`](vm-test/scenario_b_modbus.py) depuis `ZOUINE-TEST` (`192.168.56.20`) vers `ZOUINE-OT` (`192.168.56.10:502`)
 - Lecture **FC3** sans authentification des registres `%MW0` et `%MW1` : **`[47, 61]`**
 - Capture `tcpdump` sur `ens34` : **10 paquets**, `0` perdu
 
@@ -100,6 +100,20 @@ alert tcp 192.168.56.20 any -> 192.168.56.10 502 ( msg:"ALERTE OT - Acces Modbus
 ot-iot-security-lab/
 ├── README.md
 ├── .gitignore
+├── vm-ot/
+│   ├── 01-ot-lab.yaml
+│   ├── cuve_zouine.st
+│   ├── flows_zouine.json
+│   ├── hostname
+│   ├── hosts
+│   ├── ot_lab.conf
+│   ├── trafic_normal.pcapng
+│   └── scenario_b_modbus.pcapng
+├── vm-test/
+│   ├── 01-ot-lab.yaml
+│   ├── hostname
+│   ├── hosts
+│   └── scenario_b_modbus.py
 ├── snort/rules/ot_zouine.rules
 └── screenshots/
     ├── 01_*.png … 15_*.png
