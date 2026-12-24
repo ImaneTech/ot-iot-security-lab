@@ -6,51 +6,7 @@ Simulation d’une architecture industrielle OT/IoT en laboratoire virtuel isol�
 
 ## 1. Architecture du laboratoire isolé
 
-```mermaid
-flowchart LR
-    subgraph ISO["🌐 Réseau isolé — 192.168.56.0/24 (ens34)"]
-        direction LR
-
-        subgraph TEST["🧪 ZOUINE-TEST (192.168.56.20/24)"]
-            direction TB
-            SC["⚠️ scenario_b_modbus.py\n(Lecture FC3)"]
-            IDS["🛡️ Snort++ 3.13.3.0\n(IDS passif)"]
-        end
-
-        subgraph OT["🏭 ZOUINE-OT (192.168.56.10/24)"]
-            direction TB
-            PLC["⚙️ OpenPLC v3\nModbus TCP :502"]
-            NR["📊 Node-RED\nSupervision UI"]
-            MQTT["📡 Mosquitto\nMQTT :1883"]
-            NR <-->|"127.0.0.1:502"| PLC
-            NR <-->|"127.0.0.1:1883"| MQTT
-        end
-
-        SC -.->|"🚨 Accès non autorisé :502"| PLC
-        IDS -.->|"👁️ Écoute ens34"| OT
-    end
-
-    classDef plc fill:#1d4ed8,stroke:#93c5fd,stroke-width:2px,color:#ffffff
-    classDef nodered fill:#0f766e,stroke:#5eead4,stroke-width:2px,color:#ffffff
-    classDef mqtt fill:#6d28d9,stroke:#c4b5fd,stroke-width:2px,color:#ffffff
-    classDef attack fill:#b91c1c,stroke:#fca5a5,stroke-width:2px,color:#ffffff
-    classDef ids fill:#15803d,stroke:#86efac,stroke-width:2px,color:#ffffff
-
-    class PLC plc
-    class NR nodered
-    class MQTT mqtt
-    class SC attack
-    class IDS ids
-
-    style ISO fill:#1e293b,stroke:#64748b,stroke-width:2px,color:#f8fafc
-    style OT fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#e0f2fe
-    style TEST fill:#0f172a,stroke:#f59e0b,stroke-width:2px,color:#fef3c7
-
-    linkStyle 0 stroke:#38bdf8,stroke-width:2px
-    linkStyle 1 stroke:#a78bfa,stroke-width:2px
-    linkStyle 2 stroke:#f87171,stroke-width:2.5px,stroke-dasharray:6 4
-    linkStyle 3 stroke:#4ade80,stroke-width:2px,stroke-dasharray:4 4
-```
+![Architecture du laboratoire isolé](assets/architecture.svg)
 
 | VM | Hostname | Utilisateur | OS | Interface | IP |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -61,63 +17,13 @@ flowchart LR
 
 ## 2. Logique de régulation de la cuve (OpenPLC)
 
-```mermaid
-flowchart TD
-    S1["💧 Capteur Niveau\n%MW0 (1024)"]
-    S2["🌡️ Capteur Température\n%MW1 (1025)"]
-
-    S1 --> C1{"Niveau < 30 % ?"}
-    C1 -->|"Oui"| P_ON["🟢 Pompe ON\n(%QX0.0 = TRUE)"]
-    C1 -->|"Non"| C2{"Niveau > 90 % ?"}
-    C2 -->|"Oui"| P_OFF["🔴 Pompe OFF\n(%QX0.0 = FALSE)"]
-    C2 -->|"Non"| P_KEEP["⏸️ Maintien état pompe"]
-
-    S1 --> C3{"Niveau >= 95 % ?"}
-    C3 -->|"Oui"| V_ON["🚰 Vanne OUVERTE\n(%QX0.1 = TRUE)"]
-    C3 -->|"Non"| C4{"Niveau <= 70 % ?"}
-    C4 -->|"Oui"| V_OFF["🔒 Vanne FERMÉE\n(%QX0.1 = FALSE)"]
-
-    S2 --> C5{"Temp > 60 °C ?"}
-    C5 -->|"Oui"| A_ON["🚨 Alarme ACTIVE\n(%QX0.2 = TRUE)"]
-    C5 -->|"Non"| A_OFF["✅ Température OK\n(%QX0.2 = FALSE)"]
-
-    classDef sensor fill:#1d4ed8,stroke:#93c5fd,stroke-width:2px,color:#ffffff
-    classDef cond fill:#b45309,stroke:#fcd34d,stroke-width:2px,color:#ffffff
-    classDef ok fill:#15803d,stroke:#86efac,stroke-width:2px,color:#ffffff
-    classDef warn fill:#b91c1c,stroke:#fca5a5,stroke-width:2px,color:#ffffff
-    classDef neutral fill:#334155,stroke:#94a3b8,stroke-width:2px,color:#f8fafc
-
-    class S1,S2 sensor
-    class C1,C2,C3,C4,C5 cond
-    class P_ON,V_OFF,A_OFF ok
-    class P_OFF,V_ON,A_ON warn
-    class P_KEEP neutral
-```
+![Logique de régulation OpenPLC](assets/tank-logic.svg)
 
 ---
 
 ## 3. Scénario B & détection Snort++ 3.13.3.0
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant NR as 📊 Node-RED (127.0.0.1)
-    participant PLC as ⚙️ OpenPLC :502
-    participant TEST as ⚠️ ZOUINE-TEST (192.168.56.20)
-    participant IDS as 🛡️ Snort++ 3.13.3.0
-
-    Note over NR,PLC: ✅ Trafic normal (lo) — 919 paquets capturés
-    NR->>PLC: Modbus Write / Read (%MW0, %MW1, Coils)
-    PLC-->>NR: États Pompe, Vanne, Alarme
-
-    Note over TEST,IDS: 🚨 Scénario B (ens34) — Accès non autorisé
-    TEST->>PLC: TCP SYN -> 192.168.56.10:502
-    PLC-->>TEST: TCP SYN-ACK
-    TEST->>PLC: Modbus FC3 Read Holding Registers (1024, count=2)
-    IDS-->>IDS: ⚡ Match sid:1000001 (3 alertes générées)
-    PLC-->>TEST: Réponse registres [47, 61]
-    Note over TEST,PLC: 10 paquets TCP/Modbus capturés — 0 perdu
-```
+![Scénario B et détection Snort 3](assets/scenario-b.svg)
 
 ### Résultats clés
 
@@ -149,36 +55,7 @@ alert tcp 192.168.56.20 any -> 192.168.56.10 502 ( msg:"ALERTE OT - Acces Modbus
 
 ## 4. Architecture sécurisée proposée
 
-```mermaid
-flowchart LR
-    IT["🏢 Zone IT\nBureautique"]
-    PF1["🔥 PF 1\nFiltrage"]
-    DMZ["🛡️ DMZ Industrielle\nMQTT TLS :8883 · Bastion · Logs"]
-    PF2["🔥 PF 2\n:502 strict"]
-    OT["🏭 Zone OT\nOpenPLC · Node-RED"]
-    PF3["🔥 PF 3\nFiltrage"]
-    IOT["📡 Zone IoT\nCapteurs LoRaWAN"]
-
-    VPN["🔐 VPN + MFA"] -.-> IT
-    LOG["📋 Journaux & IDS"] -.-> DMZ
-    BKP["💾 Sauvegardes"] -.-> OT
-
-    IT <--> PF1 <--> DMZ <--> PF2 <--> OT <--> PF3 <--> IOT
-
-    classDef it fill:#1d4ed8,stroke:#93c5fd,stroke-width:2px,color:#ffffff
-    classDef dmz fill:#6d28d9,stroke:#c4b5fd,stroke-width:2px,color:#ffffff
-    classDef ot fill:#c2410c,stroke:#fdba74,stroke-width:2px,color:#ffffff
-    classDef iot fill:#15803d,stroke:#86efac,stroke-width:2px,color:#ffffff
-    classDef fw fill:#b91c1c,stroke:#fca5a5,stroke-width:2px,color:#ffffff
-    classDef sec fill:#334155,stroke:#94a3b8,stroke-width:2px,color:#f8fafc
-
-    class IT it
-    class DMZ dmz
-    class OT ot
-    class IOT iot
-    class PF1,PF2,PF3 fw
-    class VPN,LOG,BKP sec
-```
+![Architecture cible sécurisée](assets/secure-architecture.svg)
 
 | Faiblesse initiale | Mesure recommandée |
 | :--- | :--- |
@@ -197,6 +74,11 @@ flowchart LR
 ot-iot-security-lab/
 ├── README.md
 ├── .gitignore
+├── assets/
+│   ├── architecture.svg
+│   ├── tank-logic.svg
+│   ├── scenario-b.svg
+│   └── secure-architecture.svg
 ├── vm-ot/
 │   ├── 01-ot-lab.yaml
 │   ├── cuve_zouine.st
