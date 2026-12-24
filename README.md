@@ -59,9 +59,23 @@ flowchart LR
 | `ZOUINE-OT` | `ZOUINE-OT` | `zouine-ot` | Ubuntu 26.04.1 LTS (VMware) | `ens34` | `192.168.56.10/24` |
 | `ZOUINE-TEST` | `ZOUINE-TEST` | `zouine-test` | Ubuntu 26.04.1 LTS (VMware) | `ens34` | `192.168.56.20/24` |
 
+### Préparation des VMs & connectivité réseau
+
+| `ZOUINE-OT` — `hostnamectl` & `ip -br a` | `ZOUINE-TEST` — `hostnamectl` & `ip -br a` |
+| :---: | :---: |
+| ![ZOUINE-OT hostnamectl](screenshots/01_vm_ot_hostnamectl_ip.png) | ![ZOUINE-TEST hostnamectl](screenshots/02_vm_test_hostnamectl_ip.png) |
+
+| `ZOUINE-OT` — Netplan (`192.168.56.10/24`) | `ZOUINE-TEST` — Netplan (`192.168.56.20/24`) |
+| :---: | :---: |
+| ![ZOUINE-OT Netplan](screenshots/03_vm_ot_netplan_config.png) | ![ZOUINE-TEST Netplan](screenshots/04_vm_test_netplan_config.png) |
+
+| Ping `ZOUINE-OT` → `ZOUINE-TEST` (0 % perte, `0.764 ms`) | Ping `ZOUINE-TEST` → `ZOUINE-OT` (0 % perte, `0.703 ms`) |
+| :---: | :---: |
+| ![Ping OT vers TEST](screenshots/05_ping_ot_vers_test.png) | ![Ping TEST vers OT](screenshots/06_ping_test_vers_ot.png) |
+
 ---
 
-## 2. Logique de régulation de la cuve (OpenPLC)
+## 2. Logique de régulation de la cuve (OpenPLC & Node-RED)
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '13px', 'lineColor': '#94a3b8', 'primaryTextColor': '#f1f5f9', 'edgeLabelBackground': '#0f172a' }}}%%
@@ -97,9 +111,45 @@ flowchart TD
     class P_KEEP neutral
 ```
 
+### Services OT/IoT & supervision
+
+| Services `mosquitto` et `nodered` actifs | OpenPLC v3 actif (`Cuve_ZOUINE`, `:502`) |
+| :---: | :---: |
+| ![Services actifs](screenshots/07_services_mosquitto_nodered_actifs.png) | ![OpenPLC Running](screenshots/08_openplc_dashboard_running.png) |
+
+| Monitoring OpenPLC temps réel (`55 %`, `29 °C`) | Flux Node-RED (MQTT + Modbus TCP) |
+| :---: | :---: |
+| ![OpenPLC monitoring](screenshots/09_openplc_monitoring_cuve_live.png) | ![Node-RED flow](screenshots/10_nodered_flow_cuve_zouine.png) |
+
+![Dashboard supervision Node-RED](screenshots/11_nodered_dashboard_supervision_zouine.png)
+
+### Validation des seuils critiques de la cuve
+
+| Niveau bas (`18 %`) → Pompe **ON** | Niveau haut (`>= 95 %`, descente `82 %`) → Vanne **OUVERTE** | Température `72 °C` (`> 60 °C`) → Alarme **ACTIVE** |
+| :---: | :---: | :---: |
+| ![Pompe ON](screenshots/18_cuve_pompe_on_niveau_bas.jpg) | ![Vanne ouverte](screenshots/19_cuve_vanne_ouverte_vidange.jpg) | ![Alarme active](screenshots/20_cuve_alarme_temp_active.jpg) |
+
 ---
 
-## 3. Scénario B & détection Snort++ 3.13.3.0
+## 3. Analyse Wireshark & vulnérabilités observées
+
+| Trafic normal filtré (`MQTT` + `Modbus TCP` sur `lo`) | Statistiques (`919` paquets : `670` Modbus, `60` MQTT, `189` TCP) |
+| :---: | :---: |
+| ![Wireshark trafic normal](screenshots/12_wireshark_trafic_normal_mqtt_modbus.png) | ![Wireshark stats](screenshots/14_wireshark_stats_trafic_normal.png) |
+
+| Détail Modbus/TCP FC3 (`1024`, longueur `1`) | Détail MQTT en clair (`cuve/zouine/temperature`, `63`) |
+| :---: | :---: |
+| ![Détail Modbus FC3](screenshots/13_wireshark_detail_modbus_fc3_1024.png) | ![Détail MQTT en clair](screenshots/17_wireshark_detail_mqtt_clair.jpg) |
+
+### Exposition des services (`ZOUINE-OT`)
+
+| Ports ouverts (`ss -tulpn` : `502`, `1880`, `1883`, `8080`, `8443`, `44818`) | Configuration Mosquitto (`allow_anonymous true`) |
+| :---: | :---: |
+| ![Ports ouverts ss -tulpn](screenshots/21_vm_ot_ports_ouverts_ss.png) | ![Mosquitto conf](screenshots/22_mosquitto_conf_anonyme.png) |
+
+---
+
+## 4. Scénario B & détection Snort++ 3.13.3.0
 
 ```mermaid
 %%{init: {'theme': 'dark', 'themeVariables': { 'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '13px', 'actorBkg': '#1e293b', 'actorBorder': '#60a5fa', 'actorTextColor': '#f1f5f9', 'actorLineColor': '#64748b', 'signalColor': '#e2e8f0', 'signalTextColor': '#f8fafc', 'labelBoxBkgColor': '#0f172a', 'labelBoxBorderColor': '#475569', 'labelTextColor': '#e2e8f0', 'noteBkgColor': '#052e16', 'noteBorderColor': '#4ade80', 'noteTextColor': '#dcfce7' }}}%%
@@ -123,8 +173,6 @@ sequenceDiagram
     Note over TEST,PLC: 10 paquets TCP/Modbus capturés — 0 perdu
 ```
 
-### Résultats clés
-
 | Étape | Observation |
 | :--- | :--- |
 | **Connectivité ICMP** | `ZOUINE-OT` ↔ `ZOUINE-TEST` : 4/4 reçus, `0 %` perte (`0.764 ms` / `0.703 ms`) |
@@ -132,7 +180,15 @@ sequenceDiagram
 | **Scénario B (`ens34`)** | Lecture **FC3** sans authentification : registres **`[47, 61]`** (`10` paquets) |
 | **Détection Snort 3** | **3 alertes `[1:1000001:1]`** (`Priority: 0`), `11` paquets analysés (`743` octets) |
 
-### Règle Snort 3 — [`snort/rules/ot_zouine.rules`](snort/rules/ot_zouine.rules)
+### Exécution du Scénario B & analyse Wireshark
+
+| Exécution `scenario_b_modbus.py` (`[47, 61]`) | Capture Wireshark Scénario B (Frame 6 : `1024=47`, `1025=61`) |
+| :---: | :---: |
+| ![Exécution scénario B](screenshots/15_scenario_b_execution_lecture_modbus.png) | ![Wireshark scénario B](screenshots/16_wireshark_scenario_b_fc3.jpg) |
+
+### Détection IDS — Snort++ 3.13.3.0 (`ZOUINE-TEST`)
+
+- **Règle :** [`snort/rules/ot_zouine.rules`](snort/rules/ot_zouine.rules) (`sid:1000001`, `rev:1`)
 
 ```snort
 alert tcp 192.168.56.20 any -> 192.168.56.10 502 ( msg:"ALERTE OT - Acces Modbus TCP non autorise depuis ZOUINE-TEST"; flow:to_server,established; sid:1000001; rev:1; )
@@ -149,9 +205,15 @@ alert tcp 192.168.56.20 any -> 192.168.56.10 502 ( msg:"ALERTE OT - Acces Modbus
 3. **Règle déclenchée :** `ot_zouine.rules` (`sid:1000001`, `rev:1`).
 4. **Alerte obtenue :** 3 alertes `[1:1000001:1]` journalisées.
 
+| Version `Snort++ 3.13.3.0` | Règle `ot_zouine.rules` |
+| :---: | :---: |
+| ![Snort 3 version](screenshots/mitigation/snort3_version_3_13_3_0.jpg) | ![Snort 3 règle](screenshots/mitigation/snort3_regle_ot_zouine.png) |
+
+![Snort 3 détection scénario B](screenshots/mitigation/snort3_alerte_scenario_b.png)
+
 ---
 
-## 4. Architecture sécurisée proposée
+## 5. Architecture sécurisée proposée
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '13px', 'lineColor': '#94a3b8', 'primaryTextColor': '#f1f5f9', 'edgeLabelBackground': '#0f172a' }}}%%
@@ -196,7 +258,7 @@ flowchart LR
 
 ---
 
-## 5. Structure du dépôt
+## 6. Structure du dépôt
 
 ```text
 ot-iot-security-lab/
@@ -218,32 +280,45 @@ ot-iot-security-lab/
 │   └── scenario_b_modbus.py
 ├── snort/rules/ot_zouine.rules
 └── screenshots/
-    ├── 01_*.png … 15_*.png
+    ├── 01_*.png … 22_*.png/.jpg
     ├── mitigation/        # Preuves Snort++ 3.13.3.0
-    └── annexes/           # Captures complémentaires
+    └── annexes/           # 27 captures complémentaires
 ```
 
-## 6. Captures principales
+<details>
+<summary><strong>Captures complémentaires (<code>screenshots/annexes/</code> — 27 fichiers)</strong></summary>
 
-| # | Fichier | Description |
-| :---: | :--- | :--- |
-| 01 | [`01_vm_ot_hostnamectl_ip.png`](screenshots/01_vm_ot_hostnamectl_ip.png) | `ZOUINE-OT` — `hostnamectl` et `ip -br a` (`192.168.56.10/24`) |
-| 02 | [`02_vm_test_hostnamectl_ip.png`](screenshots/02_vm_test_hostnamectl_ip.png) | `ZOUINE-TEST` — `hostnamectl` et `ip -br a` (`192.168.56.20/24`) |
-| 03 | [`03_vm_ot_netplan_config.png`](screenshots/03_vm_ot_netplan_config.png) | `ZOUINE-OT` — configuration Netplan |
-| 04 | [`04_vm_test_netplan_config.png`](screenshots/04_vm_test_netplan_config.png) | `ZOUINE-TEST` — configuration Netplan |
-| 05 | [`05_ping_ot_vers_test.png`](screenshots/05_ping_ot_vers_test.png) | Ping `ZOUINE-OT` → `ZOUINE-TEST` (4/4 reçus) |
-| 06 | [`06_ping_test_vers_ot.png`](screenshots/06_ping_test_vers_ot.png) | Ping `ZOUINE-TEST` → `ZOUINE-OT` (4/4 reçus) |
-| 07 | [`07_services_mosquitto_nodered_actifs.png`](screenshots/07_services_mosquitto_nodered_actifs.png) | Services `mosquitto` et `nodered` actifs |
-| 08 | [`08_openplc_dashboard_running.png`](screenshots/08_openplc_dashboard_running.png) | OpenPLC v3 actif (`Cuve_ZOUINE`, port `502`) |
-| 09 | [`09_openplc_monitoring_cuve_live.png`](screenshots/09_openplc_monitoring_cuve_live.png) | Monitoring OpenPLC temps réel |
-| 10 | [`10_nodered_flow_cuve_zouine.png`](screenshots/10_nodered_flow_cuve_zouine.png) | Flux Node-RED (MQTT + Modbus TCP) |
-| 11 | [`11_nodered_dashboard_supervision_zouine.png`](screenshots/11_nodered_dashboard_supervision_zouine.png) | Dashboard de supervision Node-RED |
-| 12 | [`12_wireshark_trafic_normal_mqtt_modbus.png`](screenshots/12_wireshark_trafic_normal_mqtt_modbus.png) | Wireshark — trafic normal MQTT/Modbus |
-| 13 | [`13_wireshark_detail_modbus_fc3_1024.png`](screenshots/13_wireshark_detail_modbus_fc3_1024.png) | Wireshark — détail FC3 (`1024`) |
-| 14 | [`14_wireshark_stats_trafic_normal.png`](screenshots/14_wireshark_stats_trafic_normal.png) | Wireshark — statistiques (`919` paquets) |
-| 15 | [`15_scenario_b_execution_lecture_modbus.png`](screenshots/15_scenario_b_execution_lecture_modbus.png) | Scénario B — lecture registres `[47, 61]` |
-| 16 | [`snort3_version_3_13_3_0.jpg`](screenshots/mitigation/snort3_version_3_13_3_0.jpg) | Version `Snort++ 3.13.3.0` |
-| 17 | [`snort3_alerte_scenario_b.png`](screenshots/mitigation/snort3_alerte_scenario_b.png) | Détection Snort 3 (3 alertes `[1:1000001:1]`) |
+| Fichier | Description |
+| :--- | :--- |
+| [`annexe_01_nodered_install_en_cours.png`](screenshots/annexes/annexe_01_nodered_install_en_cours.png) | Installation Node-RED en cours |
+| [`annexe_02_nodered_install_terminee.png`](screenshots/annexes/annexe_02_nodered_install_terminee.png) | Fin d’installation Node-RED |
+| [`annexe_03_openplc_compilation_reussie.png`](screenshots/annexes/annexe_03_openplc_compilation_reussie.png) | Compilation réussie d’OpenPLC v3 |
+| [`annexe_04_openplc_service_active.png`](screenshots/annexes/annexe_04_openplc_service_active.png) | Service `openplc.service` actif |
+| [`annexe_05_openplc_logs_https_8443.png`](screenshots/annexes/annexe_05_openplc_logs_https_8443.png) | Logs OpenPLC (HTTPS `:8443`) |
+| [`annexe_06_nodered_service_detail.png`](screenshots/annexes/annexe_06_nodered_service_detail.png) | Détail `nodered.service` |
+| [`annexe_07_mosquitto_service_detail.png`](screenshots/annexes/annexe_07_mosquitto_service_detail.png) | Détail `mosquitto.service` |
+| [`annexe_08_openplc_page_programs.png`](screenshots/annexes/annexe_08_openplc_page_programs.png) | Page Programs d’OpenPLC |
+| [`annexe_09_openplc_upload_cuve_zouine_st.png`](screenshots/annexes/annexe_09_openplc_upload_cuve_zouine_st.png) | Upload de `cuve_zouine.st` |
+| [`annexe_10_openplc_dashboard_stopped.png`](screenshots/annexes/annexe_10_openplc_dashboard_stopped.png) | OpenPLC arrêté avant lancement |
+| [`annexe_11_openplc_runtime_logs_port_502.png`](screenshots/annexes/annexe_11_openplc_runtime_logs_port_502.png) | Runtime logs OpenPLC (`:502`, Snap7, ENIP `44818`) |
+| [`annexe_12_openplc_monitoring_initial_zero.png`](screenshots/annexes/annexe_12_openplc_monitoring_initial_zero.png) | Monitoring OpenPLC initial (`0` / `0`) |
+| [`annexe_13_nodered_npm_install_dashboard_modbus.png`](screenshots/annexes/annexe_13_nodered_npm_install_dashboard_modbus.png) | Installation nœuds dashboard & modbus |
+| [`annexe_14_openplc_sidebar_running_crop.png`](screenshots/annexes/annexe_14_openplc_sidebar_running_crop.png) | Menu latéral OpenPLC (`Running`) |
+| [`annexe_15_nodered_menu_import.png`](screenshots/annexes/annexe_15_nodered_menu_import.png) | Menu Import de Node-RED |
+| [`annexe_16_nodered_import_flows_zouine_json.png`](screenshots/annexes/annexe_16_nodered_import_flows_zouine_json.png) | Import de `flows_zouine.json` |
+| [`annexe_17_wireshark_erreur_permissions_note.png`](screenshots/annexes/annexe_17_wireshark_erreur_permissions_note.png) | Note permissions Wireshark |
+| [`annexe_18_wireshark_stats_trafic_normal_complet.png`](screenshots/annexes/annexe_18_wireshark_stats_trafic_normal_complet.png) | Statistiques Wireshark complètes |
+| [`annexe_19_scenario_b_tcpdump_ecoute_ens34.png`](screenshots/annexes/annexe_19_scenario_b_tcpdump_ecoute_ens34.png) | Démarrage `tcpdump` sur `ens34` |
+| [`annexe_20_scenario_b_tcpdump_10_paquets.png`](screenshots/annexes/annexe_20_scenario_b_tcpdump_10_paquets.png) | Capture `tcpdump` : 10 paquets, 0 perdu |
+| [`annexe_21_export_remise_ot_etape1.png`](screenshots/annexes/annexe_21_export_remise_ot_etape1.png) | Export fichiers OT (étape 1) |
+| [`annexe_22_export_remise_test_etape1.png`](screenshots/annexes/annexe_22_export_remise_test_etape1.png) | Export fichiers TEST (étape 1) |
+| [`annexe_23_wireshark_ouvrir_scenario_b_pcapng.png`](screenshots/annexes/annexe_23_wireshark_ouvrir_scenario_b_pcapng.png) | Ouverture `scenario_b_modbus.pcapng` |
+| [`annexe_24_export_remise_ot_final.png`](screenshots/annexes/annexe_24_export_remise_ot_final.png) | Export fichiers OT (final) |
+| [`annexe_25_export_remise_test_final.png`](screenshots/annexes/annexe_25_export_remise_test_final.png) | Export fichiers TEST (final) |
+| [`annexe_26_transfert_http_remise_test_zip.png`](screenshots/annexes/annexe_26_transfert_http_remise_test_zip.png) | Transfert archive TEST |
+| [`annexe_27_transfert_http_remise_ot_zip.png`](screenshots/annexes/annexe_27_transfert_http_remise_ot_zip.png) | Transfert archive OT |
+
+</details>
 
 ---
 
