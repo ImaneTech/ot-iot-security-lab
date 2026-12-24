@@ -1,9 +1,0 @@
-# Exemple de configuration Mosquitto (TEMPLATE — à adapter par vous)
-# Ne mettez aucun vrai mot de passe ou chemin vers une clé privée dans ce fichier.
-
-# Port d'écoute (placeholder)
-# listener [PORT_MQTT]
-
-# Authentification (recommandé en phase sécurisée)
-# allow_anonymous false
-# password_file /chemin/vers/passwd
