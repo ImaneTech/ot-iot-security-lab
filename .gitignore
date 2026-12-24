@@ -19,10 +19,10 @@ flows_cred.json
 # ==============================================================================
 # Images de machines virtuelles et disques virtuels
 # ==============================================================================
+*.vmdk
+*.vdi
 *.ova
 *.ovf
-*.vdi
-*.vmdk
 *.vhd
 *.vhdx
 *.hdd
@@ -37,31 +37,39 @@ flows_cred.json
 *.nvram
 
 # ==============================================================================
-# Logs volumineux et fichiers temporaires
+# Fichiers temporaires, OS, Python, Node.js et éditeurs
 # ==============================================================================
-*.log
+Thumbs.db
+.DS_Store
+desktop.ini
+__pycache__/
+*.py[cod]
+node_modules/
+.vscode/
+.idea/
 *.tmp
 *.temp
 *.swp
 *.swo
 *.bak
 *~
+
+# ==============================================================================
+# Artefacts de compilation LaTeX
+# ==============================================================================
+*.aux
+*.log
+*.out
+*.toc
+
+# ==============================================================================
+# Archives brutes locales (ne pas pousser les zips bruts par erreur)
+# ==============================================================================
+*.zip
+archives/
+
+# ==============================================================================
+# Journaux Snort (optionnel)
+# ==============================================================================
 snort/logs/*
 !snort/logs/.gitkeep
-
-# ==============================================================================
-# Fichiers système et éditeurs
-# ==============================================================================
-.DS_Store
-Thumbs.db
-desktop.ini
-.vscode/
-.idea/
-
-# ==============================================================================
-# Captures réseau : décommentez si vos fichiers dépassent la limite GitHub
-# ==============================================================================
-# captures/baseline/*.pcap
-# captures/baseline/*.pcapng
-# captures/attack-scenario/*.pcap
-# captures/attack-scenario/*.pcapng
