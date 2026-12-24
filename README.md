@@ -6,7 +6,53 @@ Simulation d’une architecture industrielle OT/IoT en laboratoire virtuel isol�
 
 ## 1. Architecture du laboratoire isolé
 
-![Architecture du laboratoire isolé](assets/architecture.svg)
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '13px', 'lineColor': '#64748b', 'primaryTextColor': '#0f172a' }}}%%
+flowchart LR
+    subgraph ISO["Réseau isolé — 192.168.56.0/24 (ens34)"]
+        direction LR
+
+        subgraph TEST["ZOUINE-TEST (192.168.56.20/24)"]
+            direction TB
+            SC["scenario_b_modbus.py<br/>Lecture FC3 (1024, count=2)"]
+            IDS["Snort++ 3.13.3.0<br/>IDS passif (ens34)"]
+        end
+
+        subgraph OT["ZOUINE-OT (192.168.56.10/24)"]
+            direction TB
+            NR["Node-RED<br/>Supervision UI"]
+            PLC["OpenPLC v3<br/>Modbus TCP :502"]
+            MQTT["Mosquitto<br/>Broker MQTT :1883"]
+
+            NR <-->|"127.0.0.1:502"| PLC
+            NR <-->|"127.0.0.1:1883"| MQTT
+        end
+
+        SC -.->|"Accès non autorisé :502"| PLC
+        IDS -.->|"Écoute passive"| OT
+    end
+
+    classDef plc fill:#eff6ff,stroke:#3b82f6,stroke-width:1.8px,color:#1e3a8a
+    classDef nodered fill:#f0fdfa,stroke:#14b8a6,stroke-width:1.8px,color:#115e59
+    classDef mqtt fill:#f5f3ff,stroke:#8b5cf6,stroke-width:1.8px,color:#5b21b6
+    classDef attack fill:#fef2f2,stroke:#ef4444,stroke-width:1.8px,color:#991b1b
+    classDef ids fill:#f0fdf4,stroke:#22c55e,stroke-width:1.8px,color:#166534
+
+    class PLC plc
+    class NR nodered
+    class MQTT mqtt
+    class SC attack
+    class IDS ids
+
+    style ISO fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.8px,color:#0f172a
+    style OT fill:#ffffff,stroke:#93c5fd,stroke-width:1.8px,color:#1e40af
+    style TEST fill:#ffffff,stroke:#fcd34d,stroke-width:1.8px,color:#92400e
+
+    linkStyle 0 stroke:#3b82f6,stroke-width:1.8px
+    linkStyle 1 stroke:#8b5cf6,stroke-width:1.8px
+    linkStyle 2 stroke:#ef4444,stroke-width:2px,stroke-dasharray:6 4
+    linkStyle 3 stroke:#22c55e,stroke-width:1.8px,stroke-dasharray:4 4
+```
 
 | VM | Hostname | Utilisateur | OS | Interface | IP |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -17,13 +63,65 @@ Simulation d’une architecture industrielle OT/IoT en laboratoire virtuel isol�
 
 ## 2. Logique de régulation de la cuve (OpenPLC)
 
-![Logique de régulation OpenPLC](assets/tank-logic.svg)
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '13px', 'lineColor': '#64748b', 'primaryTextColor': '#0f172a' }}}%%
+flowchart TD
+    S1["Capteur Niveau<br/>%MW0 (réf. 1024)"]
+    S2["Capteur Température<br/>%MW1 (réf. 1025)"]
+
+    S1 --> C1{"Niveau &lt; 30 % ?"}
+    C1 -->|"Oui"| P_ON["Pompe ON<br/>%QX0.0 = TRUE"]
+    C1 -->|"Non"| C2{"Niveau &gt; 90 % ?"}
+    C2 -->|"Oui"| P_OFF["Pompe OFF<br/>%QX0.0 = FALSE"]
+    C2 -->|"Non"| P_KEEP["Maintien état<br/>(Hystérésis)"]
+
+    S1 --> C3{"Niveau &gt;= 95 % ?"}
+    C3 -->|"Oui"| V_ON["Vanne OUVERTE<br/>%QX0.1 = TRUE"]
+    C3 -->|"Non"| C4{"Niveau &lt;= 70 % ?"}
+    C4 -->|"Oui"| V_OFF["Vanne FERMÉE<br/>%QX0.1 = FALSE"]
+
+    S2 --> C5{"Temp &gt; 60 °C ?"}
+    C5 -->|"Oui"| A_ON["Alarme ACTIVE<br/>%QX0.2 = TRUE"]
+    C5 -->|"Non"| A_OFF["Température OK<br/>%QX0.2 = FALSE"]
+
+    classDef sensor fill:#eff6ff,stroke:#3b82f6,stroke-width:1.8px,color:#1e3a8a
+    classDef cond fill:#fffbeb,stroke:#f59e0b,stroke-width:1.8px,color:#92400e
+    classDef ok fill:#f0fdf4,stroke:#22c55e,stroke-width:1.8px,color:#166534
+    classDef warn fill:#fef2f2,stroke:#ef4444,stroke-width:1.8px,color:#991b1b
+    classDef neutral fill:#f1f5f9,stroke:#94a3b8,stroke-width:1.8px,color:#334155
+
+    class S1,S2 sensor
+    class C1,C2,C3,C4,C5 cond
+    class P_ON,V_OFF,A_OFF ok
+    class P_OFF,V_ON,A_ON warn
+    class P_KEEP neutral
+```
 
 ---
 
 ## 3. Scénario B & détection Snort++ 3.13.3.0
 
-![Scénario B et détection Snort 3](assets/scenario-b.svg)
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '13px', 'actorBkg': '#eff6ff', 'actorBorder': '#3b82f6', 'actorTextColor': '#1e3a8a', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#0f172a', 'noteBkgColor': '#f0fdf4', 'noteBorderColor': '#86efac', 'noteTextColor': '#166534' }}}%%
+sequenceDiagram
+    autonumber
+    participant NR as Node-RED (127.0.0.1)
+    participant PLC as OpenPLC v3 (:502)
+    participant TEST as ZOUINE-TEST (192.168.56.20)
+    participant IDS as Snort++ 3.13.3.0 (ens34)
+
+    Note over NR,PLC: Trafic normal (lo) — 919 paquets capturés
+    NR->>PLC: Modbus Write / Read (%MW0, %MW1, Coils)
+    PLC-->>NR: États Pompe, Vanne, Alarme
+
+    Note over TEST,IDS: Scénario B (ens34) — Accès Modbus non autorisé
+    TEST->>PLC: TCP SYN vers 192.168.56.10:502
+    PLC-->>TEST: TCP SYN-ACK
+    TEST->>PLC: Modbus FC3 Read Holding Registers (1024, count=2)
+    IDS-->>IDS: Match sid:1000001 — 3 alertes générées
+    PLC-->>TEST: Réponse registres [47, 61]
+    Note over TEST,PLC: 10 paquets TCP/Modbus capturés — 0 perdu
+```
 
 ### Résultats clés
 
@@ -55,7 +153,37 @@ alert tcp 192.168.56.20 any -> 192.168.56.10 502 ( msg:"ALERTE OT - Acces Modbus
 
 ## 4. Architecture sécurisée proposée
 
-![Architecture cible sécurisée](assets/secure-architecture.svg)
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '13px', 'lineColor': '#64748b', 'primaryTextColor': '#0f172a' }}}%%
+flowchart LR
+    IT["Zone IT<br/>Bureautique"]
+    PF1["PF 1<br/>Filtrage"]
+    DMZ["DMZ Industrielle<br/>MQTT TLS :8883 · Bastion"]
+    PF2["PF 2<br/>:502 strict"]
+    OT["Zone OT<br/>OpenPLC · Node-RED"]
+    PF3["PF 3<br/>Filtrage"]
+    IOT["Zone IoT<br/>Capteurs LoRaWAN"]
+
+    VPN["VPN + MFA"] -.-> IT
+    LOG["Journaux & IDS"] -.-> DMZ
+    BKP["Sauvegardes"] -.-> OT
+
+    IT <--> PF1 <--> DMZ <--> PF2 <--> OT <--> PF3 <--> IOT
+
+    classDef it fill:#eff6ff,stroke:#3b82f6,stroke-width:1.8px,color:#1e3a8a
+    classDef dmz fill:#f5f3ff,stroke:#8b5cf6,stroke-width:1.8px,color:#5b21b6
+    classDef ot fill:#fff7ed,stroke:#f97316,stroke-width:1.8px,color:#9a3412
+    classDef iot fill:#f0fdf4,stroke:#22c55e,stroke-width:1.8px,color:#166534
+    classDef fw fill:#fef2f2,stroke:#ef4444,stroke-width:1.8px,color:#991b1b
+    classDef sec fill:#f8fafc,stroke:#94a3b8,stroke-width:1.5px,color:#334155
+
+    class IT it
+    class DMZ dmz
+    class OT ot
+    class IOT iot
+    class PF1,PF2,PF3 fw
+    class VPN,LOG,BKP sec
+```
 
 | Faiblesse initiale | Mesure recommandée |
 | :--- | :--- |
@@ -74,11 +202,6 @@ alert tcp 192.168.56.20 any -> 192.168.56.10 502 ( msg:"ALERTE OT - Acces Modbus
 ot-iot-security-lab/
 ├── README.md
 ├── .gitignore
-├── assets/
-│   ├── architecture.svg
-│   ├── tank-logic.svg
-│   ├── scenario-b.svg
-│   └── secure-architecture.svg
 ├── vm-ot/
 │   ├── 01-ot-lab.yaml
 │   ├── cuve_zouine.st
