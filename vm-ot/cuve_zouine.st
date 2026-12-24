@@ -1,11 +1,13 @@
 PROGRAM Cuve_Industrielle
   VAR
+    Seuil_Temp : INT := 60;
+  END_VAR
+  VAR
     Niveau AT %MW0 : INT;
     Temp AT %MW1 : INT;
     Pompe AT %QX0.0 : BOOL;
     Vanne_Vidange AT %QX0.1 : BOOL;
     Alarme_Temp AT %QX0.2 : BOOL;
-    Seuil_Temp : INT := 60;
   END_VAR
 
   (* Hystérésis pompe *)

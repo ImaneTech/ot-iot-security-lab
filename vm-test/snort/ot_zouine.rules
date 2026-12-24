@@ -1,0 +1,2 @@
+# Règle Snort 3 - Détection d'accès Modbus TCP non autorisé vers OpenPLC (port 502)
+alert tcp 192.168.56.20 any -> 192.168.56.10 502 ( msg:"ALERTE OT - Acces Modbus TCP non autorise depuis ZOUINE-TEST"; flow:to_server,established; sid:1000001; rev:1; )

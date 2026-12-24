@@ -277,7 +277,10 @@ ot-iot-security-lab/
 │   ├── 01-ot-lab.yaml
 │   ├── hostname
 │   ├── hosts
-│   └── scenario_b_modbus.py
+│   ├── scenario_b_modbus.py
+│   └── snort/
+│       ├── ot_zouine.rules
+│       └── snort.lua
 ├── snort/rules/ot_zouine.rules
 └── screenshots/
     ├── 01_*.png … 22_*.png/.jpg
