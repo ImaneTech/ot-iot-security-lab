@@ -6,8 +6,8 @@ Documentez au moins **deux échanges** capturés en fonctionnement normal (`capt
 
 | # | IP Source | IP Destination | Protocole | Port | Rôle de l'échange |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `[IP_SOURCE_1]` | `[IP_DEST_1]` | `Modbus TCP` | `[PORT_MODBUS]` | `[À compléter]` |
-| 2 | `[IP_SOURCE_2]` | `[IP_DEST_2]` | `MQTT` | `[PORT_MQTT]` | `[À compléter]` |
+| 1 | `127.0.0.1` | `127.0.0.1` | `Modbus TCP` | `502` | Échange supervision Node-RED / OpenPLC (`lo`) |
+| 2 | `127.0.0.1` | `127.0.0.1` | `MQTT` | `1883` | Publication/souscription mesures cuve (`lo`) |
 
 ## 2. Vulnérabilités identifiées (Étape 3 — minimum 4)
 
@@ -20,19 +20,28 @@ Documentez au moins **deux échanges** capturés en fonctionnement normal (`capt
 
 ## 3. Scénario B — Accès Modbus non autorisé (Étape 4)
 
-> **Cadre strict :** Ce scénario est exécuté uniquement entre `[LASTNAME]-TEST` et `[LASTNAME]-OT` dans un laboratoire isolé.
+> **Cadre strict :** Ce scénario est exécuté uniquement entre `ZOUINE-TEST` et `ZOUINE-OT` dans un laboratoire isolé.
 
-- **Source du test :** `[LASTNAME]-TEST` (`[IP_VM_TEST]`)
-- **Cible :** `[LASTNAME]-OT` (`[IP_VM_OT]`), port `[PORT_MODBUS]`
-- **Principe / outil utilisé :** `[À compléter]`
-- **Ce qui a été observé dans Wireshark :** `[À compléter]`
-- **Capture associée :** `captures/attack-scenario/[NOM_FICHIER].pcapng`
-- **Captures d'écran associées :** `screenshots/attack-scenario/`
+- **Source du test :** `ZOUINE-TEST` (`192.168.56.20`)
+- **Cible :** `ZOUINE-OT` (`192.168.56.10`), port `502`
+- **Principe / outil utilisé :** script Python `pymodbus` (`scenario_b_modbus.py`) lisant `%MW0` et `%MW1` via FC3
+- **Ce qui a été observé dans Wireshark :** connexion TCP et échange Modbus TCP depuis une source non prévue (`192.168.56.20` → `192.168.56.10:502`)
+- **Capture associée :** `remise_ot/scenario_b_modbus.pcapng`
 
-## 4. Détection avec Snort *(optionnel — Étape 5)*
+## 4. Détection avec Snort 3 (Étape 5 — réalisée)
 
-Répondez aux 4 questions demandées :
-1. **Quel trafic est détecté ?** `[À compléter]`
-2. **Pourquoi est-il suspect ?** `[À compléter]`
-3. **Quelle règle le détecte ?** `[À compléter — voir snort/rules/]`
-4. **Quelle alerte obtient-on ?** `[À compléter]`
+Détection réalisée avec **`Snort++ 3.13.3.0`** sur `ZOUINE-TEST` (interface `ens34`) :
+
+1. **Quel trafic est détecté ?**  
+   Une connexion TCP établie entre **`ZOUINE-TEST` (`192.168.56.20:56814`)** et le serveur **Modbus TCP** d'OpenPLC sur **`ZOUINE-OT` (`192.168.56.10:502`)**.
+2. **Pourquoi est-il suspect ?**  
+   En fonctionnement normal, seul le flux interne de supervision (**`127.0.0.1` → `127.0.0.1:502`** sur `lo`) accède à l'automate. Toute requête provenant d'une autre machine (`192.168.56.20`) sur `ens34` vers le port `502` est un accès non autorisé.
+3. **Quelle règle le détecte ?**  
+   La règle personnalisée [`../snort/rules/ot_zouine.rules`](../snort/rules/ot_zouine.rules) (`sid:1000001`, `rev:1`) :
+   ```snort
+   alert tcp 192.168.56.20 any -> 192.168.56.10 502 ( msg:"ALERTE OT - Acces Modbus TCP non autorise depuis ZOUINE-TEST"; flow:to_server,established; sid:1000001; rev:1; )
+   ```
+4. **Quelle alerte obtient-on ?**  
+   **`3` alertes `[1:1000001:1]`** (`Priority: 0`) : `"ALERTE OT - Acces Modbus TCP non autorise depuis ZOUINE-TEST"` pour `{TCP} 192.168.56.20:56814 -> 192.168.56.10:502` (`11` paquets analysés, `743` octets).
+
+- **Preuves visuelles :** [`snort3_version_3_13_3_0.jpg`](../screenshots/mitigation/snort3_version_3_13_3_0.jpg) et [`snort3_alerte_scenario_b.png`](../screenshots/mitigation/snort3_alerte_scenario_b.png)

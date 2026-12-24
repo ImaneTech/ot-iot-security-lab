@@ -53,3 +53,10 @@ Toutes les captures validées permettent d'identifier l'environnement personnel 
 | `annexe_25_export_remise_test_final.png` | Dossier `~/remise_test` complet avec `01-ot-lab.yaml`. |
 | `annexe_26_transfert_http_remise_test_zip.png` | Log transfert local HTTP de `remise_test_ZOUINE.zip`. |
 | `annexe_27_transfert_http_remise_ot_zip.png` | Log transfert local HTTP de `remise_ot_ZOUINE.zip`. |
+
+## 3. Détection IDS — Snort 3 (`mitigation/`)
+
+| Fichier | VM / Utilisateur | Description |
+| :--- | :--- | :--- |
+| [`mitigation/snort3_version_3_13_3_0.jpg`](mitigation/snort3_version_3_13_3_0.jpg) | `zouine-test@ZOUINE-TEST` | Vérification de la version installée : `Snort++ 3.13.3.0` (`DAQ 3.0.29.0`, `libpcap 1.10.6`). |
+| [`mitigation/snort3_alerte_scenario_b.png`](mitigation/snort3_alerte_scenario_b.png) | `zouine-test@ZOUINE-TEST` | Détection en direct du Scénario B sur `ens34` : 3 alertes `[1:1000001:1]` (`192.168.56.20:56814 -> 192.168.56.10:502`), 11 paquets analysés (`743` octets). |
