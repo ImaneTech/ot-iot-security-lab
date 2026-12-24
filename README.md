@@ -7,7 +7,7 @@ Simulation d’une architecture industrielle OT/IoT en laboratoire virtuel isol�
 ## 1. Architecture du laboratoire isolé
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '13px', 'lineColor': '#64748b', 'primaryTextColor': '#0f172a' }}}%%
+%%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '13px', 'lineColor': '#94a3b8', 'primaryTextColor': '#f1f5f9', 'edgeLabelBackground': '#0f172a' }}}%%
 flowchart LR
     subgraph ISO["Réseau isolé — 192.168.56.0/24 (ens34)"]
         direction LR
@@ -32,11 +32,11 @@ flowchart LR
         IDS -.->|"Écoute passive"| OT
     end
 
-    classDef plc fill:#eff6ff,stroke:#3b82f6,stroke-width:1.8px,color:#1e3a8a
-    classDef nodered fill:#f0fdfa,stroke:#14b8a6,stroke-width:1.8px,color:#115e59
-    classDef mqtt fill:#f5f3ff,stroke:#8b5cf6,stroke-width:1.8px,color:#5b21b6
-    classDef attack fill:#fef2f2,stroke:#ef4444,stroke-width:1.8px,color:#991b1b
-    classDef ids fill:#f0fdf4,stroke:#22c55e,stroke-width:1.8px,color:#166534
+    classDef plc fill:#172554,stroke:#60a5fa,stroke-width:1.8px,color:#dbeafe
+    classDef nodered fill:#042f2e,stroke:#2dd4bf,stroke-width:1.8px,color:#ccfbf1
+    classDef mqtt fill:#2e1065,stroke:#a78bfa,stroke-width:1.8px,color:#ede9fe
+    classDef attack fill:#450a0a,stroke:#f87171,stroke-width:1.8px,color:#fee2e2
+    classDef ids fill:#052e16,stroke:#4ade80,stroke-width:1.8px,color:#dcfce7
 
     class PLC plc
     class NR nodered
@@ -44,14 +44,14 @@ flowchart LR
     class SC attack
     class IDS ids
 
-    style ISO fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.8px,color:#0f172a
-    style OT fill:#ffffff,stroke:#93c5fd,stroke-width:1.8px,color:#1e40af
-    style TEST fill:#ffffff,stroke:#fcd34d,stroke-width:1.8px,color:#92400e
+    style ISO fill:#0f172a,stroke:#475569,stroke-width:1.8px,color:#f8fafc
+    style OT fill:#111827,stroke:#38bdf8,stroke-width:1.8px,color:#bae6fd
+    style TEST fill:#111827,stroke:#fbbf24,stroke-width:1.8px,color:#fde68a
 
-    linkStyle 0 stroke:#3b82f6,stroke-width:1.8px
-    linkStyle 1 stroke:#8b5cf6,stroke-width:1.8px
-    linkStyle 2 stroke:#ef4444,stroke-width:2px,stroke-dasharray:6 4
-    linkStyle 3 stroke:#22c55e,stroke-width:1.8px,stroke-dasharray:4 4
+    linkStyle 0 stroke:#60a5fa,stroke-width:1.8px
+    linkStyle 1 stroke:#a78bfa,stroke-width:1.8px
+    linkStyle 2 stroke:#f87171,stroke-width:2px,stroke-dasharray:6 4
+    linkStyle 3 stroke:#4ade80,stroke-width:1.8px,stroke-dasharray:4 4
 ```
 
 | VM | Hostname | Utilisateur | OS | Interface | IP |
@@ -64,7 +64,7 @@ flowchart LR
 ## 2. Logique de régulation de la cuve (OpenPLC)
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '13px', 'lineColor': '#64748b', 'primaryTextColor': '#0f172a' }}}%%
+%%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '13px', 'lineColor': '#94a3b8', 'primaryTextColor': '#f1f5f9', 'edgeLabelBackground': '#0f172a' }}}%%
 flowchart TD
     S1["Capteur Niveau<br/>%MW0 (réf. 1024)"]
     S2["Capteur Température<br/>%MW1 (réf. 1025)"]
@@ -84,11 +84,11 @@ flowchart TD
     C5 -->|"Oui"| A_ON["Alarme ACTIVE<br/>%QX0.2 = TRUE"]
     C5 -->|"Non"| A_OFF["Température OK<br/>%QX0.2 = FALSE"]
 
-    classDef sensor fill:#eff6ff,stroke:#3b82f6,stroke-width:1.8px,color:#1e3a8a
-    classDef cond fill:#fffbeb,stroke:#f59e0b,stroke-width:1.8px,color:#92400e
-    classDef ok fill:#f0fdf4,stroke:#22c55e,stroke-width:1.8px,color:#166534
-    classDef warn fill:#fef2f2,stroke:#ef4444,stroke-width:1.8px,color:#991b1b
-    classDef neutral fill:#f1f5f9,stroke:#94a3b8,stroke-width:1.8px,color:#334155
+    classDef sensor fill:#172554,stroke:#60a5fa,stroke-width:1.8px,color:#dbeafe
+    classDef cond fill:#451a03,stroke:#fbbf24,stroke-width:1.8px,color:#fef3c7
+    classDef ok fill:#052e16,stroke:#4ade80,stroke-width:1.8px,color:#dcfce7
+    classDef warn fill:#450a0a,stroke:#f87171,stroke-width:1.8px,color:#fee2e2
+    classDef neutral fill:#1e293b,stroke:#94a3b8,stroke-width:1.8px,color:#e2e8f0
 
     class S1,S2 sensor
     class C1,C2,C3,C4,C5 cond
@@ -102,7 +102,7 @@ flowchart TD
 ## 3. Scénario B & détection Snort++ 3.13.3.0
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '13px', 'actorBkg': '#eff6ff', 'actorBorder': '#3b82f6', 'actorTextColor': '#1e3a8a', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#0f172a', 'noteBkgColor': '#f0fdf4', 'noteBorderColor': '#86efac', 'noteTextColor': '#166534' }}}%%
+%%{init: {'theme': 'dark', 'themeVariables': { 'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '13px', 'actorBkg': '#1e293b', 'actorBorder': '#60a5fa', 'actorTextColor': '#f1f5f9', 'actorLineColor': '#64748b', 'signalColor': '#e2e8f0', 'signalTextColor': '#f8fafc', 'labelBoxBkgColor': '#0f172a', 'labelBoxBorderColor': '#475569', 'labelTextColor': '#e2e8f0', 'noteBkgColor': '#052e16', 'noteBorderColor': '#4ade80', 'noteTextColor': '#dcfce7' }}}%%
 sequenceDiagram
     autonumber
     participant NR as Node-RED (127.0.0.1)
@@ -154,7 +154,7 @@ alert tcp 192.168.56.20 any -> 192.168.56.10 502 ( msg:"ALERTE OT - Acces Modbus
 ## 4. Architecture sécurisée proposée
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '13px', 'lineColor': '#64748b', 'primaryTextColor': '#0f172a' }}}%%
+%%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '13px', 'lineColor': '#94a3b8', 'primaryTextColor': '#f1f5f9', 'edgeLabelBackground': '#0f172a' }}}%%
 flowchart LR
     IT["Zone IT<br/>Bureautique"]
     PF1["PF 1<br/>Filtrage"]
@@ -170,12 +170,12 @@ flowchart LR
 
     IT <--> PF1 <--> DMZ <--> PF2 <--> OT <--> PF3 <--> IOT
 
-    classDef it fill:#eff6ff,stroke:#3b82f6,stroke-width:1.8px,color:#1e3a8a
-    classDef dmz fill:#f5f3ff,stroke:#8b5cf6,stroke-width:1.8px,color:#5b21b6
-    classDef ot fill:#fff7ed,stroke:#f97316,stroke-width:1.8px,color:#9a3412
-    classDef iot fill:#f0fdf4,stroke:#22c55e,stroke-width:1.8px,color:#166534
-    classDef fw fill:#fef2f2,stroke:#ef4444,stroke-width:1.8px,color:#991b1b
-    classDef sec fill:#f8fafc,stroke:#94a3b8,stroke-width:1.5px,color:#334155
+    classDef it fill:#172554,stroke:#60a5fa,stroke-width:1.8px,color:#dbeafe
+    classDef dmz fill:#2e1065,stroke:#a78bfa,stroke-width:1.8px,color:#ede9fe
+    classDef ot fill:#431407,stroke:#fb923c,stroke-width:1.8px,color:#ffedd5
+    classDef iot fill:#052e16,stroke:#4ade80,stroke-width:1.8px,color:#dcfce7
+    classDef fw fill:#450a0a,stroke:#f87171,stroke-width:1.8px,color:#fee2e2
+    classDef sec fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#e2e8f0
 
     class IT it
     class DMZ dmz
