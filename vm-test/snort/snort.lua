@@ -1,5 +1,7 @@
 ---------------------------------------------------------------------------
 -- Snort++ configuration
+-- Laboratoire OT/IoT (ZOUINE-TEST) : écoute passive sur ens34 avec la
+-- règle locale ot_zouine.rules (sid:1000001) passée via l'option -R.
 ---------------------------------------------------------------------------
 
 -- there are over 200 modules available to tune your policy.

@@ -1,8 +1,9 @@
+# Configuration réseau statique de ZOUINE-OT (réseau isolé Host-Only)
 network:
   version: 2
   renderer: NetworkManager
   ethernets:
-    ens34:
-      dhcp4: no
+    ens34:                      # Interface dédiée au laboratoire isolé
+      dhcp4: no                 # Désactive DHCP pour garder une IP fixe
       addresses:
-        - 192.168.56.10/24
+        - 192.168.56.10/24      # Adresse IP statique de ZOUINE-OT
