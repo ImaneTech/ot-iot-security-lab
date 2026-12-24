@@ -4,69 +4,135 @@ Simulation d’une architecture industrielle OT/IoT en laboratoire virtuel isol�
 
 ---
 
-## Architecture
+## 1. Architecture du laboratoire isolé
 
 ```mermaid
 flowchart LR
-    subgraph ISO["Réseau isolé — 192.168.56.0/24 (ens34)"]
+    subgraph ISO["🌐 Réseau isolé — 192.168.56.0/24 (ens34)"]
         direction LR
 
-        subgraph OT["ZOUINE-OT — 192.168.56.10/24"]
-            PLC["OpenPLC v3 (Modbus TCP :502)"]
-            NR["Node-RED (Supervision)"]
-            MQTT["Mosquitto (MQTT :1883)"]
+        subgraph TEST["🧪 ZOUINE-TEST (192.168.56.20/24)"]
+            direction TB
+            SC["⚠️ scenario_b_modbus.py\n(Lecture FC3)"]
+            IDS["🛡️ Snort++ 3.13.3.0\n(IDS passif)"]
+        end
+
+        subgraph OT["🏭 ZOUINE-OT (192.168.56.10/24)"]
+            direction TB
+            PLC["⚙️ OpenPLC v3\nModbus TCP :502"]
+            NR["📊 Node-RED\nSupervision UI"]
+            MQTT["📡 Mosquitto\nMQTT :1883"]
             NR <-->|"127.0.0.1:502"| PLC
             NR <-->|"127.0.0.1:1883"| MQTT
         end
 
-        subgraph TEST["ZOUINE-TEST — 192.168.56.20/24"]
-            SC["scenario_b_modbus.py (FC3)"]
-            IDS["Snort++ 3.13.3.0 (IDS)"]
-        end
-
-        SC -.->|"Accès non autorisé :502"| PLC
-        IDS -.->|"Écoute passive (ens34)"| OT
+        SC -.->|"🚨 Accès non autorisé :502"| PLC
+        IDS -.->|"👁️ Écoute ens34"| OT
     end
-```
 
-### Topologie des machines virtuelles
+    classDef plc fill:#1d4ed8,stroke:#93c5fd,stroke-width:2px,color:#ffffff
+    classDef nodered fill:#0f766e,stroke:#5eead4,stroke-width:2px,color:#ffffff
+    classDef mqtt fill:#6d28d9,stroke:#c4b5fd,stroke-width:2px,color:#ffffff
+    classDef attack fill:#b91c1c,stroke:#fca5a5,stroke-width:2px,color:#ffffff
+    classDef ids fill:#15803d,stroke:#86efac,stroke-width:2px,color:#ffffff
+
+    class PLC plc
+    class NR nodered
+    class MQTT mqtt
+    class SC attack
+    class IDS ids
+
+    style ISO fill:#1e293b,stroke:#64748b,stroke-width:2px,color:#f8fafc
+    style OT fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#e0f2fe
+    style TEST fill:#0f172a,stroke:#f59e0b,stroke-width:2px,color:#fef3c7
+
+    linkStyle 0 stroke:#38bdf8,stroke-width:2px
+    linkStyle 1 stroke:#a78bfa,stroke-width:2px
+    linkStyle 2 stroke:#f87171,stroke-width:2.5px,stroke-dasharray:6 4
+    linkStyle 3 stroke:#4ade80,stroke-width:2px,stroke-dasharray:4 4
+```
 
 | VM | Hostname | Utilisateur | OS | Interface | IP |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `ZOUINE-OT` | `ZOUINE-OT` | `zouine-ot` | Ubuntu 26.04.1 LTS (VMware) | `ens34` | `192.168.56.10/24` |
 | `ZOUINE-TEST` | `ZOUINE-TEST` | `zouine-test` | Ubuntu 26.04.1 LTS (VMware) | `ens34` | `192.168.56.20/24` |
 
-### Logique du procédé (OpenPLC)
-- **Pompe (`%QX0.0`)** : `ON` si `Niveau < 30 %`, `OFF` si `Niveau > 90 %`
-- **Alarme température (`%QX0.2`)** : active si `Temp > 60 °C`
-- **Vanne de vidange (`%QX0.1`)** : ouverte si `Niveau >= 95 %`, fermée si `Niveau <= 70 %`
-- **Registres Modbus** : `%MW0` = niveau (`1024`), `%MW1` = température (`1025`)
+---
+
+## 2. Logique de régulation de la cuve (OpenPLC)
+
+```mermaid
+flowchart TD
+    S1["💧 Capteur Niveau\n%MW0 (1024)"]
+    S2["🌡️ Capteur Température\n%MW1 (1025)"]
+
+    S1 --> C1{"Niveau < 30 % ?"}
+    C1 -->|"Oui"| P_ON["🟢 Pompe ON\n(%QX0.0 = TRUE)"]
+    C1 -->|"Non"| C2{"Niveau > 90 % ?"}
+    C2 -->|"Oui"| P_OFF["🔴 Pompe OFF\n(%QX0.0 = FALSE)"]
+    C2 -->|"Non"| P_KEEP["⏸️ Maintien état pompe"]
+
+    S1 --> C3{"Niveau >= 95 % ?"}
+    C3 -->|"Oui"| V_ON["🚰 Vanne OUVERTE\n(%QX0.1 = TRUE)"]
+    C3 -->|"Non"| C4{"Niveau <= 70 % ?"}
+    C4 -->|"Oui"| V_OFF["🔒 Vanne FERMÉE\n(%QX0.1 = FALSE)"]
+
+    S2 --> C5{"Temp > 60 °C ?"}
+    C5 -->|"Oui"| A_ON["🚨 Alarme ACTIVE\n(%QX0.2 = TRUE)"]
+    C5 -->|"Non"| A_OFF["✅ Température OK\n(%QX0.2 = FALSE)"]
+
+    classDef sensor fill:#1d4ed8,stroke:#93c5fd,stroke-width:2px,color:#ffffff
+    classDef cond fill:#b45309,stroke:#fcd34d,stroke-width:2px,color:#ffffff
+    classDef ok fill:#15803d,stroke:#86efac,stroke-width:2px,color:#ffffff
+    classDef warn fill:#b91c1c,stroke:#fca5a5,stroke-width:2px,color:#ffffff
+    classDef neutral fill:#334155,stroke:#94a3b8,stroke-width:2px,color:#f8fafc
+
+    class S1,S2 sensor
+    class C1,C2,C3,C4,C5 cond
+    class P_ON,V_OFF,A_OFF ok
+    class P_OFF,V_ON,A_ON warn
+    class P_KEEP neutral
+```
 
 ---
 
-## Résultats observés
+## 3. Scénario B & détection Snort++ 3.13.3.0
 
-### Connectivité réseau (ICMP)
-- `ZOUINE-OT` → `192.168.56.20` : 4/4 paquets reçus, `0 %` perte, RTT moy. `0.764 ms`
-- `ZOUINE-TEST` → `192.168.56.10` : 4/4 paquets reçus, `0 %` perte, RTT moy. `0.703 ms`
+```mermaid
+sequenceDiagram
+    autonumber
+    participant NR as 📊 Node-RED (127.0.0.1)
+    participant PLC as ⚙️ OpenPLC :502
+    participant TEST as ⚠️ ZOUINE-TEST (192.168.56.20)
+    participant IDS as 🛡️ Snort++ 3.13.3.0
 
-### Trafic normal (Wireshark sur `lo`)
-- **919 paquets** capturés (`670` Modbus/TCP, `60` MQTT, `189` TCP)
-- Flux légitimes confinés sur `127.0.0.1` (Modbus `:502` et MQTT `:1883`)
+    Note over NR,PLC: ✅ Trafic normal (lo) — 919 paquets capturés
+    NR->>PLC: Modbus Write / Read (%MW0, %MW1, Coils)
+    PLC-->>NR: États Pompe, Vanne, Alarme
 
-### Scénario B — Accès Modbus TCP non autorisé
-- Exécution de [`vm-test/scenario_b_modbus.py`](vm-test/scenario_b_modbus.py) depuis `ZOUINE-TEST` (`192.168.56.20`) vers `ZOUINE-OT` (`192.168.56.10:502`)
-- Lecture **FC3** sans authentification des registres `%MW0` et `%MW1` : **`[47, 61]`**
-- Capture `tcpdump` sur `ens34` : **10 paquets**, `0` perdu
+    Note over TEST,IDS: 🚨 Scénario B (ens34) — Accès non autorisé
+    TEST->>PLC: TCP SYN -> 192.168.56.10:502
+    PLC-->>TEST: TCP SYN-ACK
+    TEST->>PLC: Modbus FC3 Read Holding Registers (1024, count=2)
+    IDS-->>IDS: ⚡ Match sid:1000001 (3 alertes générées)
+    PLC-->>TEST: Réponse registres [47, 61]
+    Note over TEST,PLC: 10 paquets TCP/Modbus capturés — 0 perdu
+```
 
-### Détection IDS — Snort++ 3.13.3.0 (`ZOUINE-TEST`)
-- **Règle :** [`snort/rules/ot_zouine.rules`](snort/rules/ot_zouine.rules) (`sid:1000001`, `rev:1`)
+### Résultats clés
+
+| Étape | Observation |
+| :--- | :--- |
+| **Connectivité ICMP** | `ZOUINE-OT` ↔ `ZOUINE-TEST` : 4/4 reçus, `0 %` perte (`0.764 ms` / `0.703 ms`) |
+| **Trafic normal (`lo`)** | **919 paquets** (`670` Modbus/TCP, `60` MQTT, `189` TCP) |
+| **Scénario B (`ens34`)** | Lecture **FC3** sans authentification : registres **`[47, 61]`** (`10` paquets) |
+| **Détection Snort 3** | **3 alertes `[1:1000001:1]`** (`Priority: 0`), `11` paquets analysés (`743` octets) |
+
+### Règle Snort 3 — [`snort/rules/ot_zouine.rules`](snort/rules/ot_zouine.rules)
 
 ```snort
 alert tcp 192.168.56.20 any -> 192.168.56.10 502 ( msg:"ALERTE OT - Acces Modbus TCP non autorise depuis ZOUINE-TEST"; flow:to_server,established; sid:1000001; rev:1; )
 ```
-
-- **Alertes générées :** **3 alertes `[1:1000001:1]`** (`Priority: 0`), `11` paquets analysés (`743` octets)
 
 ```text
 12/24-17:36:27.507947 [**] [1:1000001:1] "ALERTE OT - Acces Modbus TCP non autorise depuis ZOUINE-TEST" [**] [Priority: 0] {TCP} 192.168.56.20:56814 -> 192.168.56.10:502
@@ -81,7 +147,38 @@ alert tcp 192.168.56.20 any -> 192.168.56.10 502 ( msg:"ALERTE OT - Acces Modbus
 
 ---
 
-## Mesures de sécurité proposées
+## 4. Architecture sécurisée proposée
+
+```mermaid
+flowchart LR
+    IT["🏢 Zone IT\nBureautique"]
+    PF1["🔥 PF 1\nFiltrage"]
+    DMZ["🛡️ DMZ Industrielle\nMQTT TLS :8883 · Bastion · Logs"]
+    PF2["🔥 PF 2\n:502 strict"]
+    OT["🏭 Zone OT\nOpenPLC · Node-RED"]
+    PF3["🔥 PF 3\nFiltrage"]
+    IOT["📡 Zone IoT\nCapteurs LoRaWAN"]
+
+    VPN["🔐 VPN + MFA"] -.-> IT
+    LOG["📋 Journaux & IDS"] -.-> DMZ
+    BKP["💾 Sauvegardes"] -.-> OT
+
+    IT <--> PF1 <--> DMZ <--> PF2 <--> OT <--> PF3 <--> IOT
+
+    classDef it fill:#1d4ed8,stroke:#93c5fd,stroke-width:2px,color:#ffffff
+    classDef dmz fill:#6d28d9,stroke:#c4b5fd,stroke-width:2px,color:#ffffff
+    classDef ot fill:#c2410c,stroke:#fdba74,stroke-width:2px,color:#ffffff
+    classDef iot fill:#15803d,stroke:#86efac,stroke-width:2px,color:#ffffff
+    classDef fw fill:#b91c1c,stroke:#fca5a5,stroke-width:2px,color:#ffffff
+    classDef sec fill:#334155,stroke:#94a3b8,stroke-width:2px,color:#f8fafc
+
+    class IT it
+    class DMZ dmz
+    class OT ot
+    class IOT iot
+    class PF1,PF2,PF3 fw
+    class VPN,LOG,BKP sec
+```
 
 | Faiblesse initiale | Mesure recommandée |
 | :--- | :--- |
@@ -94,7 +191,7 @@ alert tcp 192.168.56.20 any -> 192.168.56.10 502 ( msg:"ALERTE OT - Acces Modbus
 
 ---
 
-## Structure du dépôt
+## 5. Structure du dépôt
 
 ```text
 ot-iot-security-lab/
@@ -121,7 +218,7 @@ ot-iot-security-lab/
     └── annexes/           # Captures complémentaires
 ```
 
-## Captures principales
+## 6. Captures principales
 
 | # | Fichier | Description |
 | :---: | :--- | :--- |
